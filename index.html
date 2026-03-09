@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LP Solver</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'IBM Plex Sans', sans-serif;
+  background: #f5f4f0;
+  color: #1a1a1a;
+  min-height: 100vh;
+  padding: 40px 24px;
+}
+
+.wrap { max-width: 960px; margin: 0 auto; }
+
+header { margin-bottom: 36px; }
+header h1 { font-size: 1.1rem; font-weight: 500; letter-spacing: 0.02em; color: #1a1a1a; }
+header p { font-size: 0.78rem; color: #999; margin-top: 4px; font-family: 'IBM Plex Mono', monospace; }
+
+.grid { display: grid; grid-template-columns: 300px 1fr; gap: 24px; align-items: start; }
+
+.panel { background: #fff; border-radius: 12px; padding: 24px; border: 1px solid #e8e6e1; }
+.section-label {
+  font-size: 0.68rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #bbb;
+  margin-bottom: 14px;
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+.obj-block { margin-bottom: 28px; }
+.obj-line { display: flex; align-items: center; gap: 0; }
+.obj-type {
+  background: #1a1a1a;
+  color: #fff;
+  border: none;
+  border-radius: 6px 0 0 6px;
+  padding: 9px 12px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.78rem;
+  cursor: pointer;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.obj-eq {
+  background: #f5f4f0;
+  border: 1px solid #e8e6e1;
+  border-left: none;
+  border-radius: 0 6px 6px 0;
+  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1;
+}
+.obj-eq span { font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; color: #999; white-space: nowrap; }
+.obj-eq input {
+  width: 46px;
+  background: #fff;
+  border: 1px solid #e0ddd8;
+  border-radius: 5px;
+  padding: 4px 6px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.82rem;
+  color: #1a1a1a;
+  text-align: center;
+  outline: none;
+  transition: border 0.15s;
+}
+.obj-eq input:focus { border-color: #1a1a1a; }
+
+.constraints-block { margin-bottom: 22px; }
+.con-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 7px;
+  padding: 7px 10px;
+  background: #fafaf8;
+  border: 1px solid #e8e6e1;
+  border-radius: 8px;
+  transition: border 0.15s;
+}
+.con-row:hover { border-color: #ccc; }
+.con-row input {
+  width: 40px;
+  background: #fff;
+  border: 1px solid #e0ddd8;
+  border-radius: 5px;
+  padding: 4px 4px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.8rem;
+  color: #1a1a1a;
+  text-align: center;
+  outline: none;
+  transition: border 0.15s;
+}
+.con-row input:focus { border-color: #1a1a1a; }
+.con-row select {
+  background: #fff;
+  border: 1px solid #e0ddd8;
+  border-radius: 5px;
+  padding: 4px 4px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.78rem;
+  color: #1a1a1a;
+  outline: none;
+  cursor: pointer;
+  width: 42px;
+}
+.con-row .sym { font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem; color: #ccc; }
+.con-row .rhs { width: 46px; }
+.del {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: #ddd;
+  cursor: pointer;
+  font-size: 0.85rem;
+  padding: 0 2px;
+  line-height: 1;
+  transition: color 0.15s;
+}
+.del:hover { color: #e55; }
+
+.add-con {
+  width: 100%;
+  background: none;
+  border: 1.5px dashed #e0ddd8;
+  border-radius: 8px;
+  padding: 8px;
+  color: #bbb;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.73rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.04em;
+}
+.add-con:hover { border-color: #1a1a1a; color: #1a1a1a; }
+
+.solve-btn {
+  width: 100%;
+  background: #1a1a1a;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 11px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: background 0.15s;
+  margin-top: 10px;
+}
+.solve-btn:hover { background: #333; }
+
+.hint { font-size: 0.68rem; color: #ccc; margin-top: 12px; line-height: 1.8; font-family: 'IBM Plex Mono', monospace; }
+
+.right-col { display: flex; flex-direction: column; gap: 14px; }
+
+canvas {
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid #e8e6e1;
+  background: #fff;
+}
+
+.results-panel { background: #fff; border: 1px solid #e8e6e1; border-radius: 12px; padding: 20px 22px; display: none; }
+.results-panel.show { display: block; }
+
+.corner-table { width: 100%; border-collapse: collapse; font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; margin-bottom: 14px; }
+.corner-table th { color: #bbb; font-weight: 400; text-align: left; padding: 0 0 8px 0; border-bottom: 1px solid #f0eeea; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.corner-table th:last-child { text-align: right; }
+.corner-table td { padding: 6px 0; border-bottom: 1px solid #f5f4f0; color: #666; }
+.corner-table td:last-child { text-align: right; }
+.corner-table tr.opt td { color: #1a1a1a; font-weight: 500; }
+.corner-table tr.opt td:last-child::after { content: '  ✓'; color: #4caf7d; }
+
+.answer {
+  background: #f5f4f0;
+  border-radius: 8px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.answer .lbl { font-size: 0.72rem; color: #999; font-family: 'IBM Plex Mono', monospace; }
+.answer .val { font-size: 1.15rem; font-weight: 500; font-family: 'IBM Plex Mono', monospace; color: #1a1a1a; }
+.answer .at  { font-size: 0.72rem; color: #aaa; font-family: 'IBM Plex Mono', monospace; margin-left: 6px; }
+
+.error-msg { font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; color: #e55; }
+
+@media(max-width:680px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>LP Graphical Solver</h1>
+    <p>two-variable · graphical method</p>
+  </header>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="obj-block">
+        <div class="section-label">Objective</div>
+        <div class="obj-line">
+          <select class="obj-type" id="objType">
+            <option value="max">MAX</option>
+            <option value="min">MIN</option>
+          </select>
+          <div class="obj-eq">
+            <input type="number" id="c1" value="400">
+            <span>x +</span>
+            <input type="number" id="c2" value="300">
+            <span>y</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="constraints-block">
+        <div class="section-label">Constraints</div>
+        <div id="con-list"></div>
+        <button class="add-con" onclick="addConstraint()">+ add constraint</button>
+      </div>
+
+      <button class="solve-btn" onclick="solve()">solve →</button>
+      <div class="hint">x ≥ 0, y ≥ 0 assumed by default</div>
+    </div>
+
+    <div class="right-col">
+      <canvas id="graph" width="620" height="460"></canvas>
+      <div class="results-panel" id="results"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let constraints = [
+  { a:1, b:1, op:'<=', c:200 },
+  { a:1, b:0, op:'<=', c:40  },
+  { a:1, b:0, op:'>=', c:20  },
+];
+
+function renderConstraints() {
+  const list = document.getElementById('con-list');
+  list.innerHTML = '';
+  constraints.forEach((con, i) => {
+    const row = document.createElement('div');
+    row.className = 'con-row';
+    row.innerHTML = `
+      <input type="number" value="${con.a}" oninput="constraints[${i}].a=+this.value">
+      <span class="sym">x +</span>
+      <input type="number" value="${con.b}" oninput="constraints[${i}].b=+this.value">
+      <span class="sym">y</span>
+      <select onchange="constraints[${i}].op=this.value">
+        <option value="<=" ${con.op==='<='?'selected':''}>≤</option>
+        <option value=">=" ${con.op==='>='?'selected':''}>≥</option>
+        <option value="="  ${con.op==='=' ?'selected':''}>＝</option>
+      </select>
+      <input class="rhs" type="number" value="${con.c}" oninput="constraints[${i}].c=+this.value">
+      <button class="del" onclick="removeConstraint(${i})">✕</button>`;
+    list.appendChild(row);
+  });
+}
+
+function addConstraint() { constraints.push({a:1,b:1,op:'<=',c:100}); renderConstraints(); }
+function removeConstraint(i) { constraints.splice(i,1); renderConstraints(); }
+
+function lineIntersect(a1,b1,c1,a2,b2,c2) {
+  const d = a1*b2-a2*b1;
+  if (Math.abs(d)<1e-10) return null;
+  return [(c1*b2-c2*b1)/d, (a1*c2-a2*c1)/d];
+}
+
+function satisfies(x,y,cons) {
+  for (const c of cons) {
+    const v = c.a*x+c.b*y;
+    if (c.op==='<='&&v>c.c+1e-6) return false;
+    if (c.op==='>='&&v<c.c-1e-6) return false;
+    if (c.op==='=' &&Math.abs(v-c.c)>1e-6) return false;
+  }
+  return x>=-1e-6&&y>=-1e-6;
+}
+
+function getCorners(cons) {
+  const all=[...cons,{a:1,b:0,op:'>=',c:0},{a:0,b:1,op:'>=',c:0}];
+  const lines=all.map(c=>({a:c.a,b:c.b,c:c.c}));
+  const pts=[];
+  for (let i=0;i<lines.length;i++)
+    for (let j=i+1;j<lines.length;j++) {
+      const p=lineIntersect(lines[i].a,lines[i].b,lines[i].c,lines[j].a,lines[j].b,lines[j].c);
+      if(p&&isFinite(p[0])&&isFinite(p[1])) pts.push(p);
+    }
+  for (const l of lines) {
+    if(Math.abs(l.b)>1e-10) pts.push([0,l.c/l.b]);
+    if(Math.abs(l.a)>1e-10) pts.push([l.c/l.a,0]);
+  }
+  pts.push([0,0]);
+  const f=pts.filter(p=>satisfies(p[0],p[1],cons));
+  const u=[];
+  for (const p of f) if(!u.some(q=>Math.abs(q[0]-p[0])<1e-5&&Math.abs(q[1]-p[1])<1e-5)) u.push(p);
+  if(u.length<2) return u;
+  const cx=u.reduce((s,p)=>s+p[0],0)/u.length;
+  const cy=u.reduce((s,p)=>s+p[1],0)/u.length;
+  u.sort((a,b)=>Math.atan2(a[1]-cy,a[0]-cx)-Math.atan2(b[1]-cy,b[0]-cx));
+  return u;
+}
+
+function fmt(v) { return Math.abs(v-Math.round(v))<1e-5?Math.round(v):Math.round(v*100)/100; }
+function niceStep(max,n) {
+  const r=max/n, m=Math.pow(10,Math.floor(Math.log10(r)));
+  for (const c of [1,2,5,10]) if(c*m>=r) return c*m;
+  return 10*m;
+}
+function clipLine(a,b,c,maxX,maxY) {
+  const pts=[];
+  const add=(x,y)=>{ if(x>=-1e-6&&x<=maxX+1e-6&&y>=-1e-6&&y<=maxY+1e-6) pts.push([Math.max(0,x),Math.max(0,y)]); };
+  if(Math.abs(b)>1e-10){ add(0,c/b); add(maxX,(c-a*maxX)/b); }
+  if(Math.abs(a)>1e-10){ add(c/a,0); add((c-b*maxY)/a,maxY); }
+  const u=[];
+  for(const p of pts) if(!u.some(q=>Math.abs(q[0]-p[0])<1e-5&&Math.abs(q[1]-p[1])<1e-5)) u.push(p);
+  return u.slice(0,2);
+}
+
+const PAL=['#2563eb','#d97706','#059669','#dc2626','#7c3aed','#0891b2','#be185d'];
+
+function solve() {
+  const c1=+document.getElementById('c1').value;
+  const c2=+document.getElementById('c2').value;
+  const objType=document.getElementById('objType').value;
+  const corners=getCorners(constraints);
+  const res=document.getElementById('results');
+
+  if(!corners.length) {
+    res.className='results-panel show';
+    res.innerHTML='<div class="error-msg">No feasible region — check your constraints.</div>';
+    clearCanvas(); return;
+  }
+
+  const ev=corners.map(([x,y])=>({x:Math.round(x*1e5)/1e5,y:Math.round(y*1e5)/1e5,z:c1*x+c2*y}));
+  const optZ=objType==='max'?Math.max(...ev.map(e=>e.z)):Math.min(...ev.map(e=>e.z));
+  const optPts=ev.filter(e=>Math.abs(e.z-optZ)<1e-4);
+
+  draw(corners,optPts,c1,c2,optZ);
+
+  const rows=ev.map(e=>{
+    const o=Math.abs(e.z-optZ)<1e-4;
+    return `<tr class="${o?'opt':''}"><td>(${fmt(e.x)},  ${fmt(e.y)})</td><td>${fmt(e.z)}</td></tr>`;
+  }).join('');
+
+  res.className='results-panel show';
+  res.innerHTML=`
+    <div class="section-label" style="margin-bottom:12px">Corner Points</div>
+    <table class="corner-table">
+      <thead><tr><th>(x, y)</th><th>Z = ${c1}x + ${c2}y</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="answer">
+      <span class="lbl">${objType==='max'?'Maximum':'Minimum'} Z =</span>
+      <div><span class="val">${fmt(optZ)}</span><span class="at">at (${optPts.map(p=>`${fmt(p.x)}, ${fmt(p.y)}`).join(' · ')})</span></div>
+    </div>`;
+}
+
+function clearCanvas() {
+  const c=document.getElementById('graph');
+  c.getContext('2d').fillStyle='#fff';
+  c.getContext('2d').fillRect(0,0,c.width,c.height);
+}
+
+function draw(corners,optPts,c1,c2,optZ) {
+  const canvas=document.getElementById('graph');
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width,H=canvas.height;
+
+  const allX=corners.map(p=>p[0]),allY=corners.map(p=>p[1]);
+  const maxX=Math.ceil(Math.max(...allX,10)*1.3/10)*10;
+  const maxY=Math.ceil(Math.max(...allY,10)*1.3/10)*10;
+
+  const pad={l:54,r:20,t:20,b:46};
+  const gW=W-pad.l-pad.r,gH=H-pad.t-pad.b;
+  const sx=x=>pad.l+(x/maxX)*gW;
+  const sy=y=>H-pad.b-(y/maxY)*gH;
+
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
+
+  // Grid
+  const xs=niceStep(maxX,6),ys=niceStep(maxY,6);
+  ctx.strokeStyle='#f0eeea'; ctx.lineWidth=1;
+  for(let v=0;v<=maxX;v+=xs){ ctx.beginPath();ctx.moveTo(sx(v),pad.t);ctx.lineTo(sx(v),H-pad.b);ctx.stroke(); }
+  for(let v=0;v<=maxY;v+=ys){ ctx.beginPath();ctx.moveTo(pad.l,sy(v));ctx.lineTo(W-pad.r,sy(v));ctx.stroke(); }
+
+  // Tick labels
+  ctx.fillStyle='#bbb'; ctx.font='11px IBM Plex Mono,monospace';
+  ctx.textAlign='center';
+  for(let v=0;v<=maxX;v+=xs) ctx.fillText(fmt(v),sx(v),H-pad.b+15);
+  ctx.textAlign='right';
+  for(let v=0;v<=maxY;v+=ys) if(v>0) ctx.fillText(fmt(v),pad.l-7,sy(v)+4);
+
+  // Axes
+  ctx.strokeStyle='#e0ddd8'; ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,H-pad.b);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(pad.l,H-pad.b);ctx.lineTo(W-pad.r,H-pad.b);ctx.stroke();
+
+  // Axis labels
+  ctx.fillStyle='#bbb'; ctx.font='12px IBM Plex Sans,sans-serif'; ctx.textAlign='center';
+  ctx.fillText('x',W/2,H-6);
+  ctx.save();ctx.translate(12,H/2);ctx.rotate(-Math.PI/2);ctx.fillText('y',0,0);ctx.restore();
+
+  // Feasible region fill
+  if(corners.length>=3){
+    ctx.beginPath();
+    ctx.moveTo(sx(corners[0][0]),sy(corners[0][1]));
+    for(let i=1;i<corners.length;i++) ctx.lineTo(sx(corners[i][0]),sy(corners[i][1]));
+    ctx.closePath();
+    ctx.fillStyle='rgba(37,99,235,0.06)'; ctx.fill();
+    ctx.strokeStyle='rgba(37,99,235,0.2)'; ctx.lineWidth=1; ctx.stroke();
+  }
+
+  // Constraint lines
+  constraints.forEach((con,i)=>{
+    const color=PAL[i%PAL.length];
+    const pts=clipLine(con.a,con.b,con.c,maxX,maxY);
+    if(pts.length<2) return;
+    ctx.beginPath();ctx.moveTo(sx(pts[0][0]),sy(pts[0][1]));ctx.lineTo(sx(pts[1][0]),sy(pts[1][1]));
+    ctx.strokeStyle=color; ctx.lineWidth=1.8; ctx.globalAlpha=0.75; ctx.stroke(); ctx.globalAlpha=1;
+  });
+
+  // Optimal Z line
+  const zp=clipLine(c1,c2,optZ,maxX,maxY);
+  if(zp.length>=2){
+    ctx.beginPath();ctx.moveTo(sx(zp[0][0]),sy(zp[0][1]));ctx.lineTo(sx(zp[1][0]),sy(zp[1][1]));
+    ctx.strokeStyle='#1a1a1a';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.globalAlpha=0.35;
+    ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+  }
+
+  // Corner points
+  corners.forEach(([x,y])=>{
+    const isOpt=optPts.some(p=>Math.abs(p.x-x)<1e-4&&Math.abs(p.y-y)<1e-4);
+    ctx.beginPath(); ctx.arc(sx(x),sy(y),isOpt?7:4.5,0,Math.PI*2);
+    ctx.fillStyle=isOpt?'#1a1a1a':'#fff'; ctx.fill();
+    ctx.strokeStyle='#1a1a1a'; ctx.lineWidth=isOpt?0:1.5; ctx.stroke();
+    ctx.fillStyle='#1a1a1a';
+    ctx.font=(isOpt?'500 ':'')+'11px IBM Plex Mono,monospace';
+    ctx.textAlign='left';
+    ctx.fillText(`(${fmt(x)}, ${fmt(y)})`,sx(x)+10,sy(y)+4);
+  });
+
+  // Legend
+  const lx=pad.l+10,ly=pad.t+10;
+  constraints.forEach((con,i)=>{
+    ctx.strokeStyle=PAL[i%PAL.length]; ctx.lineWidth=1.8; ctx.globalAlpha=0.8;
+    ctx.beginPath();ctx.moveTo(lx,ly+i*15+1);ctx.lineTo(lx+14,ly+i*15+1);ctx.stroke();
+    ctx.globalAlpha=1; ctx.fillStyle='#999'; ctx.font='10px IBM Plex Mono,monospace'; ctx.textAlign='left';
+    let lbl=`${Math.abs(con.a)===1&&con.a!==0?'':con.a===0?'':con.a}x`;
+    if(con.b!==0) lbl+=` ${con.b<0?'−':'+'}${Math.abs(con.b)===1?'':Math.abs(con.b)}y`;
+    lbl+=` ${con.op} ${con.c}`;
+    ctx.fillText(lbl.replace(/^x/,'x').replace(/\+ -/,'− '),lx+20,ly+i*15+5);
+  });
+  const zi=constraints.length;
+  ctx.setLineDash([4,3]);ctx.strokeStyle='#1a1a1a';ctx.lineWidth=1.3;ctx.globalAlpha=0.35;
+  ctx.beginPath();ctx.moveTo(lx,ly+zi*15+1);ctx.lineTo(lx+14,ly+zi*15+1);ctx.stroke();
+  ctx.setLineDash([]);ctx.globalAlpha=1;
+  ctx.fillStyle='#aaa';ctx.font='10px IBM Plex Mono,monospace';
+  ctx.fillText(`Z = ${fmt(optZ)} (optimal)`,lx+20,ly+zi*15+5);
+}
+
+renderConstraints();
+solve();
+</script>
+</body>
+</html>
